@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WWII Museum Guide · Old House Vineyards</title>
+<meta name="description" content="Point your phone at any piece in the Old House Vineyards WWII Museum to read its story.">
+<meta name="theme-color" content="#3d4425">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Big+Shoulders+Stencil+Display:wght@800&family=Libre+Franklin:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--olive:#3d4425;--olive2:#2c311a;--khaki:#e9dfc4;--khaki2:#d9cba4;--ink:#1c1b16;--mute:#5c5744;--red:#a8322d;--brass:#c9a14a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--olive);color:var(--khaki);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:3px;border:2px solid var(--khaki);background:var(--khaki);color:var(--ink);font-weight:700;font-size:17px;text-decoration:none}
+.btn.line{background:transparent;color:var(--khaki)}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+/* welcome */
+#welcome{padding:calc(env(safe-area-inset-top) + 28px) max(6vw,20px) calc(env(safe-area-inset-bottom) + 28px);overflow-y:auto;background:radial-gradient(120% 80% at 50% 0%,#4a5230 0%,var(--olive) 55%,var(--olive2) 100%)}
+.logo{height:56px;width:auto;align-self:flex-start;margin-bottom:18px}
+.place{font-family:"Special Elite",monospace;font-size:15px;color:var(--khaki2);margin:0}
+.ttl{position:relative;margin:clamp(28px,8vh,72px) 0 20px;padding:26px 22px;max-width:560px}
+.ttl i{position:absolute;width:30px;height:30px;border:3px solid var(--brass)}
+.ttl i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}.ttl i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}.ttl i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}.ttl i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+h1{font:800 clamp(56px,17vw,104px)/.9 "Big Shoulders Stencil Display",Impact,sans-serif;letter-spacing:.01em;margin:0;color:var(--khaki)}
+.sub{font:700 clamp(22px,6vw,30px)/1.1 "Big Shoulders Display",sans-serif;margin:8px 0 0;color:var(--brass)}
+.intro{font-size:18px;max-width:34ch;margin:0 0 28px}
+.actions{display:flex;flex-direction:column;gap:12px;max-width:360px}
+.foot{margin-top:auto;padding-top:36px;font-size:13px;color:var(--khaki2)}
+/* scanner */
+#scan{background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.aim{position:absolute;left:50%;top:46%;width:min(78vw,78vh,520px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 200vmax rgba(20,22,12,.45)}
+.aim i{position:absolute;width:44px;height:44px;border:4px solid var(--brass);transition:border-color .2s}
+.aim i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}.aim i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}.aim i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}.aim i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.aim.lock i{border-color:#fff}
+.bar{position:absolute;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 max(4vw,16px)}
+.bar.top{top:0;padding-top:calc(env(safe-area-inset-top) + 14px)}
+.bar.bot{bottom:0;padding-bottom:calc(env(safe-area-inset-bottom) + 18px);justify-content:center}
+.pill{background:rgba(28,27,22,.78);color:var(--khaki);padding:10px 16px;border-radius:999px;font-size:15px;font-weight:600;backdrop-filter:blur(6px)}
+.round{width:48px;height:48px;border-radius:50%;border:0;background:rgba(28,27,22,.78);color:var(--khaki);font-size:22px;line-height:1}
+/* label sheet */
+#sheet,#browse{position:fixed;inset:0;background:rgba(20,22,12,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.tag{position:relative;width:min(100%,680px);max-height:92%;overflow-y:auto;background:var(--khaki);color:var(--ink);border-radius:10px 10px 0 0;padding:22px max(5vw,20px) calc(env(safe-area-inset-bottom) + 24px);box-shadow:0 -6px 0 var(--khaki2);animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.tag{animation:none}}
+.grip{width:44px;height:5px;border-radius:3px;background:var(--khaki2);margin:-8px auto 16px}
+.tag .photo{width:100%;max-height:44vh;object-fit:contain;background:#d3c59f;border:1px solid var(--khaki2);display:block}
+.meta{display:flex;justify-content:space-between;gap:12px;font-family:"Special Elite",monospace;font-size:14px;color:var(--mute);margin:16px 0 4px}
+.tag h2{font:800 clamp(30px,8vw,42px)/1 "Big Shoulders Display",sans-serif;margin:0 0 6px;letter-spacing:.005em}
+.who{font-weight:700;margin:0}
+.facts{font-family:"Special Elite",monospace;font-size:15px;margin:10px 0 0;padding:0;list-style:none;border-top:1px dashed var(--mute)}
+.facts li{padding:7px 0;border-bottom:1px dashed var(--mute);display:flex;gap:12px}
+.facts b{font-family:"Libre Franklin";font-size:13px;font-weight:600;color:var(--mute);min-width:96px}
+.story{white-space:pre-wrap;font-size:17px;margin:16px 0 22px}
+.stamp{position:absolute;top:30px;right:max(5vw,20px);transform:rotate(-8deg);border:3px solid var(--red);color:var(--red);font:800 15px "Big Shoulders Stencil Display",sans-serif;padding:3px 10px;letter-spacing:.06em;opacity:.85}
+.tag .btn{width:100%;border-color:var(--olive);background:var(--olive);color:var(--khaki)}
+.tag .btn.line{background:transparent;color:var(--olive);margin-top:10px}
+/* browse */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:14px 0 18px}
+.list button{background:#fff8e6;border:1px solid var(--khaki2);padding:0;text-align:left;color:var(--ink);border-radius:3px;overflow:hidden}
+.list img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#d3c59f}
+.list span{display:block;padding:8px 10px;font:700 17px/1.1 "Big Shoulders Display",sans-serif}
+.msg{font-size:15px;color:var(--mute)}
+#err{max-width:30ch}
+</style>
+</head>
+<body>
+
+<section class="screen" id="welcome">
+  <img class="logo" src="logo.png" alt="Old House Vineyards" onerror="this.remove()">
+  <p class="place">Old House Distillery Tasting Room · Culpeper, Virginia</p>
+  <div class="ttl"><i></i><i></i><i></i><i></i><h1>WWII Museum</h1><p class="sub">June 6, 1944 · Officers' Club</p></div>
+  <p class="intro">Point your phone at any piece on the wall to read its story and the family who shared it.</p>
+  <div class="actions">
+    <button class="btn" id="go">Start scanning</button>
+    <button class="btn line" id="browseBtn">Browse the collection</button>
+  </div>
+  <p class="msg" id="err" style="color:var(--khaki2);margin-top:16px" hidden></p>
+  <p class="foot">Old House Vineyards · 18351 Corkys Lane, Culpeper, VA 22701<br>Have a piece of your family's WWII history to share? Ask our staff.</p>
+</section>
+
+<section class="screen" id="scan" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="aim" id="aim"><i></i><i></i><i></i><i></i></div>
+  <div class="bar top"><span class="pill" id="state">Starting camera…</span><button class="round" id="stop" aria-label="Close camera">×</button></div>
+  <div class="bar bot"><button class="btn line" id="browse2" style="background:rgba(28,27,22,.7)">Browse instead</button></div>
+</section>
+
+<div id="sheet" hidden><article class="tag" id="tag"></article></div>
+<div id="browse" hidden><article class="tag"><div class="grip"></div><h2>The collection</h2><p class="msg" id="bcount"></p><div class="list" id="list"></div><button class="btn line" id="closeB">Close</button></article></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items=[],settings={threshold:.7,margin:.03},model=null,stream=null,timer=null,busy=false,last=null,streak=0;
+const work=document.createElement('canvas');work.width=work.height=224;
+
+const ready=fetch('collection.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{items=d.items||[];Object.assign(settings,d.settings||{});routeHash()}).catch(()=>{});
+let modelP=null;const loadModel=()=>modelP||(modelP=mobilenet.load({version:2,alpha:1}).then(m=>model=m));
+
+function norm(v){let s=0;for(const x of v)s+=x*x;s=Math.sqrt(s)||1;return v.map(x=>x/s)}
+function cos(a,b){let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s}
+
+/* camera */
+$('go').onclick=async()=>{
+  $('err').hidden=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:1280}},audio:false})}
+  catch(e){$('err').hidden=false;$('err').textContent='We couldn’t open your camera. Allow camera access in your browser settings, or browse the collection instead.';return}
+  $('welcome').hidden=true;$('scan').hidden=false;$('cam').srcObject=stream;
+  $('state').textContent='Loading recognition…';
+  try{await Promise.all([loadModel(),ready])}catch(e){$('state').textContent='Recognition couldn’t load. Check your connection.';return}
+  if(!items.length){$('state').textContent='No pieces have been added yet';return}
+  resume();
+};
+function resume(){$('state').textContent='Hold a piece inside the frame';$('aim').classList.remove('lock');streak=0;last=null;clearInterval(timer);timer=setInterval(tick,450)}
+function stopCam(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;$('scan').hidden=true;$('welcome').hidden=false}
+$('stop').onclick=stopCam;
+
+async function tick(){
+  const v=$('cam');if(busy||!model||!v.videoWidth||!$('sheet').hidden||!$('browse').hidden)return;busy=true;
+  try{
+    const s=Math.min(v.videoWidth,v.videoHeight)*.78,ctx=work.getContext('2d');
+    ctx.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,224,224);
+    const t=model.infer(work,true),q=norm(Array.from(await t.data()));t.dispose();
+    let best=null,b=-1,second=-1;
+    for(const it of items){let m=-1;for(const e of it.embeddings||[])m=Math.max(m,cos(q,e));if(m>b){second=b;b=m;best=it}else if(m>second)second=m}
+    if(best&&b>=settings.threshold&&b-second>=settings.margin){
+      streak=last===best.id?streak+1:1;last=best.id;$('aim').classList.add('lock');$('state').textContent='Hold steady…';
+      if(streak>=2){clearInterval(timer);openItem(best)}
+    }else{streak=0;last=null;$('aim').classList.remove('lock');$('state').textContent='Hold a piece inside the frame'}
+  }catch(e){}
+  busy=false;
+}
+
+/* label */
+function openItem(it){
+  const facts=[['Date',it.date],['Origin',it.origin],['Materials',it.materials],['Donated by',it.donor]].filter(f=>f[1]);
+  $('tag').innerHTML=`<div class="grip"></div>${it.image?`<img class="photo" src="${esc(it.image)}" alt="${esc(it.title)}">`:''}
+  <div class="meta"><span>${esc(it.objectNo?'No. '+it.objectNo:'WWII Museum')}</span><span>Old House Vineyards</span></div>
+  <h2>${esc(it.title)}</h2>${it.maker?`<p class="who">${esc(it.maker)}</p>`:''}
+  ${facts.length?`<ul class="facts">${facts.map(f=>`<li><b>${esc(f[0])}</b><span>${esc(f[1])}</span></li>`).join('')}</ul>`:''}
+  ${it.story?`<p class="story">${esc(it.story)}</p>`:'<div style="height:18px"></div>'}
+  <button class="btn" id="again">${stream?'Scan another piece':'Back'}</button>`;
+  $('sheet').hidden=false;$('tag').scrollTop=0;
+  $('again').onclick=closeSheet;
+  try{history.replaceState(null,'','#'+encodeURIComponent(it.id))}catch(e){}
+}
+function closeSheet(){$('sheet').hidden=true;try{history.replaceState(null,'',location.pathname)}catch(e){}if(stream)resume()}
+$('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};
+function routeHash(){const id=decodeURIComponent(location.hash.slice(1));const it=id&&items.find(i=>i.id===id);if(it)openItem(it)}
+addEventListener('hashchange',routeHash);
+
+/* browse */
+async function openBrowse(){
+  await ready;
+  $('bcount').textContent=items.length?`${items.length} ${items.length===1?'piece':'pieces'} on display`:'No pieces have been added yet.';
+  $('list').innerHTML=items.map(it=>`<button data-id="${esc(it.id)}">${it.image?`<img src="${esc(it.image)}" alt="" loading="lazy">`:''}<span>${esc(it.title)}</span></button>`).join('');
+  $('browse').hidden=false;
+}
+$('browseBtn').onclick=openBrowse;$('browse2').onclick=()=>{clearInterval(timer);openBrowse()};
+$('closeB').onclick=()=>{$('browse').hidden=true;if(stream)resume()};
+$('browse').onclick=e=>{if(e.target===$('browse')){$('browse').hidden=true;if(stream)resume()}};
+$('list').onclick=e=>{const b=e.target.closest('button');const it=b&&items.find(i=>i.id===b.dataset.id);if(it){$('browse').hidden=true;openItem(it)}};
+
+/* warm up the model while visitors read the welcome screen */
+if('requestIdleCallback' in window)requestIdleCallback(()=>loadModel().catch(()=>{}));else setTimeout(()=>loadModel().catch(()=>{}),1500);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stopCam()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Museum Guide · Staff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--olive:#3d4425;--khaki:#efe7d2;--paper:#fffaf0;--line:#d9cba4;--ink:#1c1b16;--mute:#5c5744;--red:#a8322d;--ok:#2f6b3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--khaki);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif}
+[hidden]{display:none!important}
+header{background:var(--olive);color:var(--khaki);padding:calc(env(safe-area-inset-top) + 16px) max(5vw,16px) 16px}
+header .in,main{max-width:900px;margin:0 auto}
+h1{font:800 clamp(28px,7vw,40px)/1 "Big Shoulders Display",sans-serif;margin:0}
+header p{margin:6px 0 0;color:#d9cba4;font-size:15px}
+main{padding:20px max(5vw,16px) 60px}
+h2{font:800 26px/1.1 "Big Shoulders Display",sans-serif;margin:0 0 10px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:18px;margin-bottom:18px}
+.btn{font:700 15px "Libre Franklin";min-height:46px;padding:0 18px;border-radius:3px;border:2px solid var(--olive);background:var(--olive);color:var(--khaki);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.line{background:transparent;color:var(--olive)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.save{position:sticky;top:0;z-index:3;background:#fff3cf;border:2px solid #c9a14a;padding:12px 16px;border-radius:4px;margin-bottom:18px}
+.save p{margin:0 0 8px;font-weight:600}
+label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+input[type=text],input[type=number],textarea{font:16px "Libre Franklin";padding:11px 12px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:150px;resize:vertical}
+form{display:grid;gap:14px}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.photos{display:flex;gap:10px;flex-wrap:wrap}
+.photos figure{margin:0;position:relative;width:96px;height:96px;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.photos img{width:100%;height:100%;object-fit:cover}
+.photos figure button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
+.add{position:relative;width:96px;height:96px;border:2px dashed var(--line);border-radius:3px;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--mute);cursor:pointer;padding:6px}
+.add input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.status{font-size:15px;margin:0;color:var(--mute)}
+.status.ok{color:var(--ok)}.status.bad{color:var(--red)}
+.items{display:grid;gap:10px}
+.it{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:3px;padding:8px}
+.it img{width:64px;height:64px;object-fit:cover;background:var(--line)}
+.it b{display:block;font:700 19px/1.1 "Big Shoulders Display",sans-serif}
+.it small{color:var(--mute);font-family:"Special Elite",monospace}
+.test{position:relative;background:#000;aspect-ratio:1;max-width:420px;border-radius:4px;overflow:hidden}
+.test video{width:100%;height:100%;object-fit:cover}
+.test i{position:absolute;inset:11%;border:3px solid #c9a14a}
+.scores{font-family:"Special Elite",monospace;font-size:15px;margin:10px 0 0;padding:0;list-style:none}
+.scores li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Museum Guide · Staff</h1><p>Add pieces, then download the collection file and upload it to the website.</p></div></header>
+<main>
+  <div class="save" id="saveBar" hidden><p id="saveMsg">You have changes that aren't on the website yet.</p><div class="row"><button class="btn" id="download">Download collection.json</button><span class="hint">Then upload it to GitHub, replacing the old one.</span></div></div>
+
+  <section class="card">
+    <h2 id="formTitle">Add a piece</h2>
+    <p class="hint" style="margin-bottom:14px">Take 2–4 photos as visitors will see it: straight on, slightly left and right, in the room's normal light. Fill the frame with the piece. The first photo is the one visitors see.</p>
+    <form id="form">
+      <div class="photos" id="photos"><label class="add">+ Add photos<input type="file" id="pf" accept="image/*" multiple></label></div>
+      <label class="f">Title<input type="text" id="f-title" required placeholder="e.g. Honorable Service lapel pin"></label>
+      <div class="two">
+        <label class="f">Owner, maker, or unit<input type="text" id="f-maker" placeholder="e.g. Army Air Corps"></label>
+        <label class="f">Date<input type="text" id="f-date" placeholder="c. 1945"></label>
+        <label class="f">Origin<input type="text" id="f-origin" placeholder="Where it was made or used"></label>
+        <label class="f">Materials<input type="text" id="f-materials" placeholder="Gilt brass"></label>
+        <label class="f">Donated by<input type="text" id="f-donor" placeholder="Family or person who shared it"></label>
+        <label class="f">Object number<input type="text" id="f-no" placeholder="2026.01"></label>
+      </div>
+      <label class="f">The story<textarea id="f-story" placeholder="What it is, who it belonged to, what to notice…"></textarea></label>
+      <p class="status" id="fStatus"></p>
+      <div class="row"><button class="btn" id="saveItem" type="submit">Add to collection</button><button class="btn line" id="cancel" type="button" hidden>Cancel editing</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Collection</h2><label class="btn line" style="position:relative">Open a collection file<input type="file" id="openFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+    <p class="status" id="loadMsg" style="margin:10px 0">Loading the website's collection…</p>
+    <div class="items" id="items"></div>
+  </section>
+
+  <section class="card">
+    <h2>Test recognition</h2>
+    <p class="hint">Point at a piece to see how strongly it matches. A score above the threshold, with a clear lead over the next piece, opens its label for visitors.</p>
+    <div class="row" style="margin:12px 0"><button class="btn" id="testBtn">Start test camera</button><label class="f" style="grid-template-columns:auto 90px;align-items:center;gap:10px">Threshold<input type="number" id="thr" min="0.4" max="0.95" step="0.01"></label></div>
+    <div class="test" id="testBox" hidden><video id="tv" playsinline muted autoplay></video><i></i></div>
+    <ul class="scores" id="scores"></ul>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data={settings:{threshold:.7,margin:.03},items:[]},dirty=false,editing=null,pending=[],model=null,modelP=null,tstream=null,ttimer=null;
+const loadModel=()=>modelP||(modelP=mobilenet.load({version:2,alpha:1}).then(m=>model=m));
+const F={title:'title',maker:'maker',date:'date',origin:'origin',materials:'materials',donor:'donor',no:'objectNo',story:'story'};
+
+function norm(v){let s=0;for(const x of v)s+=x*x;s=Math.sqrt(s)||1;return v.map(x=>+(x/s).toFixed(4))}
+async function toCanvas(src,max){const bmp=await createImageBitmap(src,{imageOrientation:'from-image'});const r=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c}
+async function embed(c,frac){const w=document.createElement('canvas');w.width=w.height=224;const s=Math.min(c.width,c.height)*frac;w.getContext('2d').drawImage(c,(c.width-s)/2,(c.height-s)/2,s,s,0,0,224,224);const t=model.infer(w,true);const v=norm(Array.from(await t.data()));t.dispose();return v}
+
+function setDirty(v){dirty=v;$('saveBar').hidden=!v}
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+function load(d){data={settings:{threshold:.7,margin:.03,...(d.settings||{})},items:d.items||[]};$('thr').value=data.settings.threshold;render()}
+
+fetch('collection.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{load(d);$('loadMsg').textContent=`Loaded from the website: ${data.items.length} ${data.items.length===1?'piece':'pieces'}.`}).catch(()=>{load({});$('loadMsg').textContent='Couldn’t load the website’s collection, so this is a new, empty one. Use “Open a collection file” to continue an existing one.'});
+$('openFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{load(JSON.parse(await f.text()));$('loadMsg').textContent=`Opened ${f.name}: ${data.items.length} pieces.`;setDirty(true)}catch(_){$('loadMsg').textContent='That file isn’t a collection file.'}};
+
+function render(){
+  $('items').innerHTML=data.items.length?data.items.map(it=>`<div class="it"><img src="${esc(it.image||'')}" alt=""><div><b>${esc(it.title)}</b><small>${esc([it.objectNo,it.date].filter(Boolean).join(' · ')||'—')}</small></div><div class="row"><button class="btn line" data-e="${esc(it.id)}">Edit</button><button class="btn line" data-d="${esc(it.id)}">Delete</button></div></div>`).join(''):'<p class="hint">No pieces yet. Add your first one above.</p>';
+}
+$('items').onclick=e=>{
+  const ed=e.target.closest('[data-e]'),dl=e.target.closest('[data-d]');
+  if(ed){const it=data.items.find(i=>i.id===ed.dataset.e);editing=it;for(const k in F)$('f-'+k).value=it[F[k]]||'';pending=[];drawPhotos();$('formTitle').textContent='Edit piece';$('saveItem').textContent='Save changes';$('cancel').hidden=false;$('fStatus').textContent='Add new photos only if you want to replace the current ones.';scrollTo({top:0,behavior:'smooth'})}
+  if(dl){const row=dl.parentNode,id=dl.dataset.d;row.innerHTML='<span>Delete?</span><button class="btn red" data-y>Delete</button><button class="btn line" data-n>Keep</button>';row.querySelector('[data-n]').onclick=render;row.querySelector('[data-y]').onclick=()=>{data.items=data.items.filter(i=>i.id!==id);setDirty(true);render()}}
+};
+
+function drawPhotos(){$('photos').querySelectorAll('figure').forEach(f=>f.remove());const add=$('photos').querySelector('.add');
+  if(editing&&!pending.length&&editing.image){const f=document.createElement('figure');f.innerHTML=`<img src="${esc(editing.image)}" alt="">`;$('photos').insertBefore(f,add)}
+  pending.forEach((c,i)=>{const f=document.createElement('figure');f.innerHTML=`<img src="${c.toDataURL('image/jpeg',.5)}" alt=""><button type="button" aria-label="Remove">×</button>`;f.querySelector('button').onclick=()=>{pending.splice(i,1);drawPhotos()};$('photos').insertBefore(f,add)})}
+$('pf').onchange=async e=>{for(const f of e.target.files){if(pending.length>=6)break;try{pending.push(await toCanvas(f,1400))}catch(_){}}e.target.value='';drawPhotos();loadModel().catch(()=>{})};
+
+function resetForm(){editing=null;pending=[];$('form').reset();drawPhotos();$('formTitle').textContent='Add a piece';$('saveItem').textContent='Add to collection';$('cancel').hidden=true}
+$('cancel').onclick=()=>{resetForm();$('fStatus').textContent=''};
+$('form').onsubmit=async e=>{
+  e.preventDefault();const st=$('fStatus');st.className='status';
+  if(!editing&&!pending.length){st.className='status bad';st.textContent='Add at least one photo so the piece can be recognised.';return}
+  $('saveItem').disabled=true;
+  try{
+    const it=editing||{id:($('f-title').value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'piece')+'-'+Math.random().toString(36).slice(2,6)};
+    for(const k in F)it[F[k]]=$('f-'+k).value.trim();
+    if(pending.length){
+      st.textContent='Reading photos (the first time takes a little longer)…';await loadModel();
+      const embs=[];for(const c of pending){embs.push(await embed(c,.78));embs.push(await embed(c,.55))}
+      it.embeddings=embs;const d=await toCanvas(pending[0],900);it.image=d.toDataURL('image/jpeg',.78);
+    }
+    if(!editing)data.items.push(it);
+    const t=it.title;resetForm();render();setDirty(true);st.className='status ok';st.textContent=`Saved “${t}”. Download the collection file when you’re done adding pieces.`;
+  }catch(err){st.className='status bad';st.textContent='Couldn’t process the photos. Check your connection and try again.'}
+  $('saveItem').disabled=false;
+};
+
+$('download').onclick=()=>{
+  data.settings.threshold=+$('thr').value||.7;data.updated=new Date().toLocaleDateString('en-CA');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='collection.json';document.body.appendChild(a);a.click();a.remove();
+  $('saveMsg').textContent='Downloaded. Upload collection.json to GitHub to put it live (this reminder stays until you reload).';
+};
+$('thr').onchange=()=>{data.settings.threshold=+$('thr').value||.7;setDirty(true)};
+
+$('testBtn').onclick=async()=>{
+  if(tstream){clearInterval(ttimer);tstream.getTracks().forEach(t=>t.stop());tstream=null;$('testBox').hidden=true;$('testBtn').textContent='Start test camera';$('scores').innerHTML='';return}
+  try{tstream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}})}catch(_){$('scores').innerHTML='<li>Camera access was refused.</li>';return}
+  $('tv').srcObject=tstream;$('testBox').hidden=false;$('testBtn').textContent='Stop test camera';$('scores').innerHTML='<li>Loading…</li>';await loadModel();
+  const w=document.createElement('canvas');w.width=w.height=224;
+  ttimer=setInterval(async()=>{const v=$('tv');if(!v.videoWidth)return;const s=Math.min(v.videoWidth,v.videoHeight)*.78;w.getContext('2d').drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,224,224);const t=model.infer(w,true);const q=norm(Array.from(await t.data()));t.dispose();
+    const r=data.items.map(it=>({it,s:Math.max(-1,...(it.embeddings||[]).map(e=>e.reduce((a,x,i)=>a+x*q[i],0)))})).sort((a,b)=>b.s-a.s).slice(0,3);
+    $('scores').innerHTML=r.length?r.map(x=>`<li><span>${esc(x.it.title)}</span><span>${x.s.toFixed(2)}</span></li>`).join(''):'<li>No pieces to compare yet.</li>'},600);
+};
+}
+</script>
+</body>
+</html>
