@@ -65,6 +65,29 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .list img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#d3c59f}
 .list span{display:block;padding:8px 10px;font:700 17px/1.1 "Big Shoulders Display",sans-serif}
 .msg{font-size:15px;color:var(--mute)}
+/* photo + zoom */
+.pbtn{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.zhint{position:absolute;right:10px;bottom:10px;background:rgba(28,27,22,.82);color:var(--khaki);font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;display:flex;align-items:center;gap:6px}
+.thumbs{display:flex;gap:8px;margin-top:8px;overflow-x:auto}
+.thumbs button{flex:0 0 auto;width:64px;height:64px;padding:0;border:2px solid transparent;background:#d3c59f;border-radius:3px;overflow:hidden}
+.thumbs button[aria-current=true]{border-color:var(--olive)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+#viewer{position:fixed;inset:0;z-index:20;background:#14150d;display:flex;flex-direction:column}
+.vstage{position:relative;flex:1;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:grab}
+.vstage.drag{cursor:grabbing}
+.vstage img{max-width:100%;max-height:100%;transform-origin:center;user-select:none;-webkit-user-drag:none;will-change:transform;transition:opacity .2s}
+.vstage img.anim{transition:transform .22s ease,opacity .2s}
+.vbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(4vw,14px);color:var(--khaki)}
+.vbar.t{padding-top:calc(env(safe-area-inset-top) + 10px)}
+.vbar.b{padding-bottom:calc(env(safe-area-inset-bottom) + 12px);justify-content:center}
+.vtitle{font:700 20px/1.1 "Big Shoulders Display",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbtn{width:48px;height:48px;border-radius:50%;border:1px solid rgba(233,223,196,.35);background:rgba(233,223,196,.08);color:var(--khaki);font-size:24px;line-height:1;flex:0 0 auto}
+.vbtn:disabled{opacity:.3}
+.vcount{min-width:64px;text-align:center;font-family:"Special Elite",monospace;font-size:15px}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
+.vnav.p{left:10px}.vnav.n{right:10px}
+.vtip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(28,27,22,.8);color:var(--khaki);font-size:14px;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;transition:opacity .4s}
+@media(hover:hover){.vtip .touch{display:none}}@media(hover:none){.vtip .mouse{display:none}}
 #err{max-width:30ch}
 </style>
 </head>
@@ -74,7 +97,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <img class="logo" src="logo.png" alt="Old House Vineyards" onerror="this.remove()">
   <p class="place">Old House Distillery Tasting Room · Culpeper, Virginia</p>
   <div class="ttl"><i></i><i></i><i></i><i></i><h1>WWII Museum</h1><p class="sub">June 6, 1944 · Officers' Club</p></div>
-  <p class="intro">Point your phone at any piece on the wall to read its story and the family who shared it.</p>
+  <p class="intro">Point your phone at any piece on the wall to read its story and the family who shared it. Not here in person? Browse the collection and zoom in on every piece.</p>
   <div class="actions">
     <button class="btn" id="go">Start scanning</button>
     <button class="btn line" id="browseBtn">Browse the collection</button>
@@ -92,6 +115,17 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 <div id="sheet" hidden><article class="tag" id="tag"></article></div>
 <div id="browse" hidden><article class="tag"><div class="grip"></div><h2>The collection</h2><p class="msg" id="bcount"></p><div class="list" id="list"></div><button class="btn line" id="closeB">Close</button></article></div>
+
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-label="Zoomed photo">
+  <div class="vbar t"><span class="vtitle" id="vtitle"></span><button class="vbtn" id="vclose" aria-label="Close">×</button></div>
+  <div class="vstage" id="vstage">
+    <img id="vimg" alt="" draggable="false">
+    <button class="vbtn vnav p" id="vprev" aria-label="Previous photo">‹</button>
+    <button class="vbtn vnav n" id="vnext" aria-label="Next photo">›</button>
+    <span class="vtip" id="vtip"><span class="touch">Pinch or double-tap to zoom</span><span class="mouse">Scroll or double-click to zoom, drag to look around</span></span>
+  </div>
+  <div class="vbar b"><button class="vbtn" id="vout" aria-label="Zoom out">−</button><span class="vcount" id="vcount"></span><button class="vbtn" id="vin" aria-label="Zoom in">+</button></div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
@@ -140,9 +174,13 @@ async function tick(){
 }
 
 /* label */
+const photosOf=it=>it.images?.length?it.images:(it.image?[it.image]:[]);
+const thumbOf=it=>it.thumb||photosOf(it)[0]||'';
 function openItem(it){
   const facts=[['Date',it.date],['Origin',it.origin],['Materials',it.materials],['Donated by',it.donor]].filter(f=>f[1]);
-  $('tag').innerHTML=`<div class="grip"></div>${it.image?`<img class="photo" src="${esc(it.image)}" alt="${esc(it.title)}">`:''}
+  const ph=photosOf(it);
+  $('tag').innerHTML=`<div class="grip"></div>${ph.length?`<button class="pbtn" id="pbtn" aria-label="Zoom in on ${esc(it.title)}"><img class="photo" id="lphoto" src="${esc(ph[0])}" alt="${esc(it.title)}"><span class="zhint">⤢ Tap to zoom${ph.length>1?` · ${ph.length} photos`:''}</span></button>`:''}
+  ${ph.length>1?`<div class="thumbs" id="thumbs">${ph.map((p,i)=>`<button data-i="${i}" aria-current="${i===0}" aria-label="Photo ${i+1}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
   <div class="meta"><span>${esc(it.objectNo?'No. '+it.objectNo:'WWII Museum')}</span><span>Old House Vineyards</span></div>
   <h2>${esc(it.title)}</h2>${it.maker?`<p class="who">${esc(it.maker)}</p>`:''}
   ${facts.length?`<ul class="facts">${facts.map(f=>`<li><b>${esc(f[0])}</b><span>${esc(f[1])}</span></li>`).join('')}</ul>`:''}
@@ -150,8 +188,48 @@ function openItem(it){
   <button class="btn" id="again">${stream?'Scan another piece':'Back'}</button>`;
   $('sheet').hidden=false;$('tag').scrollTop=0;
   $('again').onclick=closeSheet;
+  let cur=0;
+  if(ph.length){$('pbtn').onclick=()=>vOpen(ph,cur,it.title)}
+  if(ph.length>1)$('thumbs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;$('lphoto').src=ph[cur];for(const t of $('thumbs').children)t.setAttribute('aria-current',t===b)};
   try{history.replaceState(null,'','#'+encodeURIComponent(it.id))}catch(e){}
 }
+
+/* zoom viewer */
+const V={list:[],i:0,s:1,x:0,y:0,ptr:new Map(),g:null,tap:0,moved:false};
+const vimg=$('vimg'),vst=$('vstage'),MAX=6;
+function vOpen(list,i,title){V.list=list;V.i=i;$('vtitle').textContent=title||'';$('viewer').hidden=false;$('vtip').style.opacity=1;setTimeout(()=>$('vtip').style.opacity=0,3500);vShow();$('vclose').focus()}
+function vClose(){$('viewer').hidden=true;V.ptr.clear()}
+function vShow(){V.s=1;V.x=V.y=0;vimg.style.opacity=.3;vimg.onload=()=>vimg.style.opacity=1;vimg.src=V.list[V.i];vApply();
+  const n=V.list.length;$('vprev').hidden=$('vnext').hidden=n<2;$('vprev').disabled=V.i===0;$('vnext').disabled=V.i===n-1;$('vcount').textContent=n>1?`${V.i+1} / ${n}`:''}
+function vApply(anim){
+  const W=vst.clientWidth,H=vst.clientHeight,w=vimg.clientWidth*V.s,h=vimg.clientHeight*V.s;
+  const mx=Math.max(0,(w-W)/2),my=Math.max(0,(h-H)/2);V.x=Math.min(mx,Math.max(-mx,V.x));V.y=Math.min(my,Math.max(-my,V.y));
+  vimg.classList.toggle('anim',!!anim);vimg.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;
+  $('vout').disabled=V.s<=1.001;$('vin').disabled=V.s>=MAX-.001}
+function rel(cx,cy){const r=vst.getBoundingClientRect();return{x:cx-r.left-r.width/2,y:cy-r.top-r.height/2}}
+function zoomAt(ns,p,anim){ns=Math.min(MAX,Math.max(1,ns));V.x=p.x-(p.x-V.x)*ns/V.s;V.y=p.y-(p.y-V.y)*ns/V.s;V.s=ns;if(ns===1)V.x=V.y=0;vApply(anim)}
+function vStep(d){const j=V.i+d;if(j>=0&&j<V.list.length){V.i=j;vShow()}}
+vst.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;vst.setPointerCapture(e.pointerId);V.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});vStart();if(V.ptr.size===1)V.moved=false});
+function vStart(){const p=[...V.ptr.values()];
+  if(p.length===1)V.g={type:'pan',cx:p[0].x,cy:p[0].y,x:V.x,y:V.y};
+  else if(p.length>=2){const m=rel((p[0].x+p[1].x)/2,(p[0].y+p[1].y)/2);V.g={type:'pinch',d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,s:V.s,m,x:V.x,y:V.y}}
+  vst.classList.add('drag')}
+vst.addEventListener('pointermove',e=>{if(!V.ptr.has(e.pointerId))return;V.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=V.g,p=[...V.ptr.values()];if(!g)return;
+  if(g.type==='pinch'&&p.length>=2){const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),m=rel((p[0].x+p[1].x)/2,(p[0].y+p[1].y)/2),ns=Math.min(MAX,Math.max(1,g.s*d/g.d));
+    V.x=m.x-(g.m.x-g.x)*ns/g.s;V.y=m.y-(g.m.y-g.y)*ns/g.s;V.s=ns;V.moved=true;vApply()}
+  else if(g.type==='pan'){const dx=e.clientX-g.cx,dy=e.clientY-g.cy;if(Math.hypot(dx,dy)>8)V.moved=true;if(V.s>1){V.x=g.x+dx;V.y=g.y+dy;vApply()}}});
+function vEnd(e){if(!V.ptr.has(e.pointerId))return;const g=V.g;V.ptr.delete(e.pointerId);
+  if(V.ptr.size){vStart();return}
+  vst.classList.remove('drag');V.g=null;
+  if(g?.type==='pan'&&V.s===1){const dx=e.clientX-g.cx;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(e.clientY-g.cy)){vStep(dx<0?1:-1);return}}
+  if(!V.moved&&e.type==='pointerup'){const now=Date.now();if(now-V.tap<320){V.tap=0;zoomAt(V.s>1.2?1:2.5,rel(e.clientX,e.clientY),true)}else V.tap=now}
+  if(V.s<1.02){V.s=1;V.x=V.y=0;vApply(true)}}
+vst.addEventListener('pointerup',vEnd);vst.addEventListener('pointercancel',vEnd);
+vst.addEventListener('wheel',e=>{e.preventDefault();zoomAt(V.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0025)),rel(e.clientX,e.clientY))},{passive:false});
+$('vin').onclick=()=>zoomAt(V.s*1.6,{x:0,y:0},true);$('vout').onclick=()=>zoomAt(V.s/1.6,{x:0,y:0},true);
+$('vprev').onclick=()=>vStep(-1);$('vnext').onclick=()=>vStep(1);$('vclose').onclick=vClose;
+addEventListener('keydown',e=>{if($('viewer').hidden)return;if(e.key==='Escape')vClose();else if(e.key==='ArrowLeft')vStep(-1);else if(e.key==='ArrowRight')vStep(1);else if(e.key==='+'||e.key==='=')$('vin').click();else if(e.key==='-')$('vout').click()});
+addEventListener('resize',()=>{if(!$('viewer').hidden)vApply()});
 function closeSheet(){$('sheet').hidden=true;try{history.replaceState(null,'',location.pathname)}catch(e){}if(stream)resume()}
 $('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};
 function routeHash(){const id=decodeURIComponent(location.hash.slice(1));const it=id&&items.find(i=>i.id===id);if(it)openItem(it)}
@@ -161,7 +239,7 @@ addEventListener('hashchange',routeHash);
 async function openBrowse(){
   await ready;
   $('bcount').textContent=items.length?`${items.length} ${items.length===1?'piece':'pieces'} on display`:'No pieces have been added yet.';
-  $('list').innerHTML=items.map(it=>`<button data-id="${esc(it.id)}">${it.image?`<img src="${esc(it.image)}" alt="" loading="lazy">`:''}<span>${esc(it.title)}</span></button>`).join('');
+  $('list').innerHTML=items.map(it=>`<button data-id="${esc(it.id)}">${thumbOf(it)?`<img src="${esc(thumbOf(it))}" alt="" loading="lazy">`:''}<span>${esc(it.title)}</span></button>`).join('');
   $('browse').hidden=false;
 }
 $('browseBtn').onclick=openBrowse;$('browse2').onclick=()=>{clearInterval(timer);openBrowse()};

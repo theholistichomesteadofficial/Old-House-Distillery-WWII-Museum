@@ -55,11 +55,11 @@ form{display:grid;gap:14px}
 <body>
 <header><div class="in"><h1>Museum Guide · Staff</h1><p>Add pieces, then download the collection file and upload it to the website.</p></div></header>
 <main>
-  <div class="save" id="saveBar" hidden><p id="saveMsg">You have changes that aren't on the website yet.</p><div class="row"><button class="btn" id="download">Download collection.json</button><span class="hint">Then upload it to GitHub, replacing the old one.</span></div></div>
+  <div class="save" id="saveBar" hidden><p id="saveMsg">You have changes that aren't on the website yet.</p><div class="row"><button class="btn" id="download">Download update</button><span class="hint">Unzip it, then upload <b>collection.json</b> and the <b>images</b> folder to GitHub.</span></div></div>
 
   <section class="card">
     <h2 id="formTitle">Add a piece</h2>
-    <p class="hint" style="margin-bottom:14px">Take 2–4 photos as visitors will see it: straight on, slightly left and right, in the room's normal light. Fill the frame with the piece. The first photo is the one visitors see.</p>
+    <p class="hint" style="margin-bottom:14px">Take 2–4 photos as visitors will see it: straight on, slightly left and right, in the room's normal light. Fill the frame with the piece. The first photo is the one visitors see; everyone browsing can zoom into all of them, so add close-ups of small details too.</p>
     <form id="form">
       <div class="photos" id="photos"><label class="add">+ Add photos<input type="file" id="pf" accept="image/*" multiple></label></div>
       <label class="f">Title<input type="text" id="f-title" required placeholder="e.g. Honorable Service lapel pin"></label>
@@ -92,6 +92,7 @@ form{display:grid;gap:14px}
   </section>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script>
@@ -99,6 +100,11 @@ form{display:grid;gap:14px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data={settings:{threshold:.7,margin:.03},items:[]},dirty=false,editing=null,pending=[],model=null,modelP=null,tstream=null,ttimer=null;
+const newFiles=new Map(),previews=new Map();
+const src=p=>previews.get(p)||p||'';
+const photosOf=it=>it.images?.length?it.images:(it.image?[it.image]:[]);
+const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+function addFile(path,blob){newFiles.set(path,blob);previews.set(path,URL.createObjectURL(blob))}
 const loadModel=()=>modelP||(modelP=mobilenet.load({version:2,alpha:1}).then(m=>model=m));
 const F={title:'title',maker:'maker',date:'date',origin:'origin',materials:'materials',donor:'donor',no:'objectNo',story:'story'};
 
@@ -114,7 +120,7 @@ fetch('collection.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{load(d);$
 $('openFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{load(JSON.parse(await f.text()));$('loadMsg').textContent=`Opened ${f.name}: ${data.items.length} pieces.`;setDirty(true)}catch(_){$('loadMsg').textContent='That file isn’t a collection file.'}};
 
 function render(){
-  $('items').innerHTML=data.items.length?data.items.map(it=>`<div class="it"><img src="${esc(it.image||'')}" alt=""><div><b>${esc(it.title)}</b><small>${esc([it.objectNo,it.date].filter(Boolean).join(' · ')||'—')}</small></div><div class="row"><button class="btn line" data-e="${esc(it.id)}">Edit</button><button class="btn line" data-d="${esc(it.id)}">Delete</button></div></div>`).join(''):'<p class="hint">No pieces yet. Add your first one above.</p>';
+  $('items').innerHTML=data.items.length?data.items.map(it=>`<div class="it"><img src="${esc(src(it.thumb||photosOf(it)[0]))}" alt=""><div><b>${esc(it.title)}</b><small>${esc([it.objectNo,it.date].filter(Boolean).join(' · ')||'—')}</small></div><div class="row"><button class="btn line" data-e="${esc(it.id)}">Edit</button><button class="btn line" data-d="${esc(it.id)}">Delete</button></div></div>`).join(''):'<p class="hint">No pieces yet. Add your first one above.</p>';
 }
 $('items').onclick=e=>{
   const ed=e.target.closest('[data-e]'),dl=e.target.closest('[data-d]');
@@ -123,9 +129,9 @@ $('items').onclick=e=>{
 };
 
 function drawPhotos(){$('photos').querySelectorAll('figure').forEach(f=>f.remove());const add=$('photos').querySelector('.add');
-  if(editing&&!pending.length&&editing.image){const f=document.createElement('figure');f.innerHTML=`<img src="${esc(editing.image)}" alt="">`;$('photos').insertBefore(f,add)}
+  if(editing&&!pending.length)for(const p of photosOf(editing)){const f=document.createElement('figure');f.innerHTML=`<img src="${esc(src(p))}" alt="">`;$('photos').insertBefore(f,add)}
   pending.forEach((c,i)=>{const f=document.createElement('figure');f.innerHTML=`<img src="${c.toDataURL('image/jpeg',.5)}" alt=""><button type="button" aria-label="Remove">×</button>`;f.querySelector('button').onclick=()=>{pending.splice(i,1);drawPhotos()};$('photos').insertBefore(f,add)})}
-$('pf').onchange=async e=>{for(const f of e.target.files){if(pending.length>=6)break;try{pending.push(await toCanvas(f,1400))}catch(_){}}e.target.value='';drawPhotos();loadModel().catch(()=>{})};
+$('pf').onchange=async e=>{for(const f of e.target.files){if(pending.length>=6)break;try{pending.push(await toCanvas(f,2400))}catch(_){}}e.target.value='';drawPhotos();loadModel().catch(()=>{})};
 
 function resetForm(){editing=null;pending=[];$('form').reset();drawPhotos();$('formTitle').textContent='Add a piece';$('saveItem').textContent='Add to collection';$('cancel').hidden=true}
 $('cancel').onclick=()=>{resetForm();$('fStatus').textContent=''};
@@ -139,7 +145,12 @@ $('form').onsubmit=async e=>{
     if(pending.length){
       st.textContent='Reading photos (the first time takes a little longer)…';await loadModel();
       const embs=[];for(const c of pending){embs.push(await embed(c,.78));embs.push(await embed(c,.55))}
-      it.embeddings=embs;const d=await toCanvas(pending[0],900);it.image=d.toDataURL('image/jpeg',.78);
+      it.embeddings=embs;
+      st.textContent='Saving full-size photos…';
+      const tag=Math.random().toString(36).slice(2,6),paths=[];
+      for(let i=0;i<pending.length;i++){const p=`images/${it.id}-${tag}-${i+1}.jpg`;addFile(p,await toBlob(pending[i],.86));paths.push(p)}
+      const th=`images/${it.id}-${tag}-thumb.jpg`;addFile(th,await toBlob(await toCanvas(pending[0],600),.8));
+      it.images=paths;it.thumb=th;delete it.image;
     }
     if(!editing)data.items.push(it);
     const t=it.title;resetForm();render();setDirty(true);st.className='status ok';st.textContent=`Saved “${t}”. Download the collection file when you’re done adding pieces.`;
@@ -147,10 +158,19 @@ $('form').onsubmit=async e=>{
   $('saveItem').disabled=false;
 };
 
-$('download').onclick=()=>{
-  data.settings.threshold=+$('thr').value||.7;data.updated=new Date().toLocaleDateString('en-CA');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='collection.json';document.body.appendChild(a);a.click();a.remove();
-  $('saveMsg').textContent='Downloaded. Upload collection.json to GitHub to put it live (this reminder stays until you reload).';
+$('download').onclick=async()=>{
+  const btn=$('download');btn.disabled=true;
+  try{
+    data.settings.threshold=+$('thr').value||.7;data.updated=new Date().toLocaleDateString('en-CA');
+    /* older pieces kept their photo inside the file: move it out to its own image */
+    for(const it of data.items){if(it.image&&it.image.startsWith('data:')&&!it.images?.length){const p=`images/${it.id}-1.jpg`;addFile(p,await (await fetch(it.image)).blob());it.images=[p];it.thumb=p;delete it.image}}
+    const zip=new JSZip();zip.file('collection.json',JSON.stringify(data));
+    for(const [p,b] of newFiles)zip.file(p,b);
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='museum-update.zip';document.body.appendChild(a);a.click();a.remove();
+    $('saveMsg').textContent=`Downloaded museum-update.zip (${newFiles.size} new ${newFiles.size===1?'photo':'photos'}). Unzip it and upload everything inside to GitHub. This reminder stays until you reload.`;
+  }catch(err){$('saveMsg').textContent='Couldn’t build the download. Check your connection and try again.'}
+  btn.disabled=false;
 };
 $('thr').onchange=()=>{data.settings.threshold=+$('thr').value||.7;setDirty(true)};
 

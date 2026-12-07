@@ -25,10 +25,11 @@ The camera only works on an `https://` address, which GitHub Pages gives you aut
 1. On your phone, open `https://yourname.github.io/wwii-museum/admin.html`. Visitors never see a link to this page.
 2. Take 2–4 photos of the piece as it hangs: straight on, a little from the left and right, and in the room's normal light. Fill the frame with the piece. The first photo is the one visitors see.
 3. Type in the title, date, story, who donated it, and anything else you have. Tap **Add to collection**.
-4. Add as many pieces as you like, then tap **Download collection.json**.
-5. In your GitHub repository, click **Add file**, then **Upload files**, drop in the new `collection.json`, and **Commit changes**. The live site updates within a minute or two.
+4. Add as many pieces as you like, then tap **Download update**. You get `museum-update.zip`.
+5. Unzip it. Inside are `collection.json` and an `images` folder with the full-size photos.
+6. On a computer, open your GitHub repository, click **Add file**, then **Upload files**. Drag in `collection.json` **and the whole `images` folder** together, then **Commit changes**. The live site updates within a minute or two.
 
-Nothing is saved until you download and upload the file. If you leave the staff page early, it warns you first.
+Nothing is saved until you download and upload. If you leave the staff page early, it warns you first. Do the upload from a computer, because phones can't upload a folder to GitHub.
 
 ## Fine-tuning recognition
 
@@ -44,4 +45,5 @@ After changing the threshold, download and upload `collection.json` again.
 
 - Recognition runs on the visitor's own phone, so nothing they point at is sent anywhere. It needs a data or Wi-Fi connection the first time to load.
 - Each piece has its own link, such as `.../#honorable-service-pin-ab12`. You can turn that into a QR code for a specific label.
-- Photos are stored inside `collection.json`. A hundred pieces makes a file of roughly 10 MB, which is fine. Visitors on slow data may wait a few seconds the first time.
+- Anyone browsing, at the museum or at home, can tap a photo to zoom in. They can pinch, double-tap, or scroll to zoom, drag to look around, and swipe between photos. Photos are saved full-size so details like insignia and handwriting stay sharp.
+- Photos are stored as separate files in the `images` folder, so the site stays quick to open even with a large collection.
